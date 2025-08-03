@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4chan Post Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --chan-bg: #F0E0D6;
+            --post-bg: #F9F9F9;
+            --border-color: #D9BFB7;
+            --name-color: #117743;
+            --greentext-color: #789922;
+            --text-color: #000000;
+            --link-color: #34345C;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            background-color: #EEE;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            background-color: #FFF;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .controls h2 {
+            margin-top: 0;
+            border-bottom: 1px solid #CCC;
+            padding-bottom: 10px;
+        }
+
+        .controls label {
+            display: block;
+            font-weight: bold;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+
+        .controls input[type="text"], .controls textarea {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #CCC;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 10pt;
+        }
+
+        .controls textarea {
+            height: 250px;
+            resize: vertical;
+        }
+
+        .controls button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11pt;
+            margin-top: 20px;
+            margin-right: 10px;
+        }
+
+        .controls button:hover {
+            background-color: #0056b3;
+        }
+        
+        #exportBtn {
+            background-color: #28a745;
+        }
+        #exportBtn:hover {
+            background-color: #218838;
+        }
+
+        .preview-area {
+            flex: 2;
+            min-width: 400px;
+        }
+        
+        .disclaimer {
+            font-size: 9pt;
+            color: #666;
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #CCC;
+        }
+
+        /* 4chan Post Styling */
+        #post-export-wrapper {
+            background-color: var(--chan-bg);
+            padding: 15px;
+            display: inline-block; /* Crucial for html2canvas to capture size correctly */
+        }
+
+        .post {
+            background-color: var(--post-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            padding: 5px;
+            display: inline-block; /* Fit content */
+            min-width: 300px;
+        }
+
+        .post-header {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .post-name {
+            color: var(--name-color);
+            font-weight: bold;
+        }
+
+        .post-datetime {
+            color: var(--text-color);
+        }
+
+        .post-no {
+            color: var(--link-color);
+            text-decoration: none;
+        }
+        .post-no:hover {
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .post-body {
+            display: flex;
+            gap: 15px;
+        }
+
+        .post-image-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 9pt;
+            color: #666;
+            text-align: center;
+        }
+        
+        #post-image-preview {
+            max-width: 125px;
+            max-height: 125px;
+            object-fit: cover;
+        }
+
+        .post-text {
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.4;
+            white-space: pre-wrap; /* Preserves line breaks and spaces */
+            word-wrap: break-word; /* Prevents long strings from overflowing */
+        }
+
+        .greentext {
+            color: var(--greentext-color);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="controls">
+            <h2>4chan Post Generator</h2>
+
+            <label for="username">Username</label>
+            <input type="text" id="username" value="Anonymous">
+
+            <label for="imageUrl">Image URL (Optional)</label>
+            <input type="text" id="imageUrl" placeholder="e.g., https://i.imgur.com/image.jpg">
+
+            <label for="postContent">Post Content</label>
+            <textarea id="postContent" placeholder=">Be me&#10;>Type greentext here&#10;Just regular text goes here."></textarea>
+
+            <button id="exportBtn">Export as PNG</button>
+            
+            <p class="disclaimer">
+                This is a tool for creating fictional content for memes and educational purposes. The user is solely responsible for the content they create. Please use responsibly.
+            </p>
+        </div>
+
+        <div class="preview-area">
+            <h2>Preview</h2>
+            <div id="post-export-wrapper">
+                <div class="post" id="post-container">
+                    <div class="post-header">
+                        <span class="post-name" id="post-name">Anonymous</span>
+                        <span class="post-datetime" id="post-datetime"></span>
+                        <a class="post-no" id="post-no"></a>
+                    </div>
+                    <div class="post-body">
+                        <div class="post-image-container" id="post-image-container" style="display: none;">
+                            <a href="#" target="_blank" id="post-image-link">
+                                <img id="post-image-preview" src="">
+                            </a>
+                            <span id="post-image-info"></span>
+                        </div>
+                        <blockquote class="post-text" id="post-text"></blockquote>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const usernameInput = document.getElementById('username');
+            const imageUrlInput = document.getElementById('imageUrl');
+            const postContentInput = document.getElementById('postContent');
+            const exportBtn = document.getElementById('exportBtn');
+
+            const postName = document.getElementById('post-name');
+            const postDateTime = document.getElementById('post-datetime');
+            const postNo = document.getElementById('post-no');
+            const postText = document.getElementById('post-text');
+            const postImageContainer = document.getElementById('post-image-container');
+            const postImageLink = document.getElementById('post-image-link');
+            const postImagePreview = document.getElementById('post-image-preview');
+            const postImageInfo = document.getElementById('post-image-info');
+            
+            const postExportWrapper = document.getElementById('post-export-wrapper');
+
+            // Generate a random 9-digit post number
+            const randomPostNumber = Math.floor(100000000 + Math.random() * 900000000);
+            postNo.textContent = `No.${randomPostNumber}`;
+            postNo.href = `#p${randomPostNumber}`;
+
+            function formatChanDate(date) {
+                const year = String(date.getFullYear()).slice(-2);
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const dayOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()];
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                const seconds = String(date.getSeconds()).padStart(2, '0');
+                return `${month}/${day}/${year}(${dayOfWeek})${hours}:${minutes}:${seconds}`;
+            }
+
+            function updatePreview() {
+                // Update Username
+                postName.textContent = usernameInput.value || 'Anonymous';
+
+                // Update Date/Time
+                postDateTime.textContent = formatChanDate(new Date());
+
+                // Update Image
+                const imageUrl = imageUrlInput.value.trim();
+                if (imageUrl) {
+                    postImagePreview.src = imageUrl;
+                    postImageLink.href = imageUrl;
+                    postImageContainer.style.display = 'flex';
+                    // Dummy file info
+                    const randomSize = (Math.random() * (1500 - 50) + 50).toFixed(0);
+                    const ext = imageUrl.split('.').pop().toUpperCase().substring(0,3);
+                    postImageInfo.textContent = `${randomSize} KB ${ext}`;
+                } else {
+                    postImageContainer.style.display = 'none';
+                }
+
+                // Update Post Content with Greentext
+                const content = postContentInput.value;
+                const lines = content.split('\n');
+                const formattedLines = lines.map(line => {
+                    // Sanitize line to prevent HTML injection
+                    const sanitizedLine = line.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    
+                    if (sanitizedLine.startsWith('&gt;')) {
+                        return `<span class="greentext">${sanitizedLine}</span>`;
+                    }
+                    return sanitizedLine;
+                });
+                postText.innerHTML = formattedLines.join('<br>');
+            }
+
+            // Event Listeners for live update
+            usernameInput.addEventListener('input', updatePreview);
+            imageUrlInput.addEventListener('input', updatePreview);
+            postContentInput.addEventListener('input', updatePreview);
+
+            // Export button functionality
+            exportBtn.addEventListener('click', () => {
+                // Temporarily remove box shadow for cleaner export
+                postExportWrapper.style.boxShadow = 'none';
+
+                html2canvas(postExportWrapper, {
+                    backgroundColor: 'var(--chan-bg)', // Ensure background is captured
+                    useCORS: true // Attempt to load cross-origin images
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `4chan-post-${randomPostNumber}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                });
+            });
+
+            // Initial call to populate the preview
+            updatePreview();
+        });
+    </script>
+</body>
+</html>
